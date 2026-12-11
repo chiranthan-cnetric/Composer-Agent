@@ -1,0 +1,15 @@
+type: "@blackswampai/n8n-nodes-medusa.medusa"
+type_version: 1
+package: "@blackswampai/n8n-nodes-medusa"
+credential_types: [medusaApi]
+ports:
+  main: {in: 1, out: 1}
+parameter_shape:
+  resource: product|order|productVariant
+  operation: get|getAll|create|update|delete
+  productId: string|expression
+  orderId: string|expression
+notes: >
+  Community Medusa v2 Admin node (@blackswampai/n8n-nodes-medusa).
+  Product → Get and Order → Get are distinct operations; do not interchange them.
+  Requires the community package on the target n8n instance.

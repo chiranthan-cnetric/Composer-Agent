@@ -1,0 +1,23 @@
+# Shared contract schema for Agent Composer integrations.
+# Every capability must record: source, version, trigger_or_operation,
+# input_fields, output_fields, auth, deployment_prerequisites, coverage, restrictions.
+#
+# Future additions (same schema, not seeded with invented ops):
+# - mirakl
+# - adobe_commerce
+# - contentful
+# - strapi
+# - sap
+# - oracle_erp
+
+schema_version: 1
+required_capability_fields:
+  - id
+  - source
+  - version
+  - trigger_or_operation
+  - input_fields
+  - output_fields
+  - auth
+  - deployment_prerequisites
+  - coverage

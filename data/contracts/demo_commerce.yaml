@@ -1,0 +1,144 @@
+id: demo_commerce
+display_name: Vendor-neutral commerce demo APIs
+coverage: full
+notes: >
+  Demo contracts for multi-storefront paid-order → inventory reservation → fulfillment.
+  Prefer these when the request describes the pattern without naming Shopify, Fluent, etc.
+capabilities:
+  - id: demo.paid_order_webhook
+    source: Agent Composer demo event contract
+    version: "1.0"
+    trigger_or_operation: Authenticated webhook order.paid
+    input_fields:
+      - eventId
+      - storefrontId
+      - orderId
+      - eventType
+      - paymentStatus
+      - currency
+      - paidAt
+      - shippingAddress
+      - "lineItems[].lineId"
+      - "lineItems[].sku"
+      - "lineItems[].quantity"
+    output_fields: [validated event]
+    auth: httpHeaderAuth on n8n Webhook
+    deployment_prerequisites:
+      - Configure webhook header auth after import
+      - Only process paymentStatus=paid; ignore unpaid/cancelled
+    coverage: full
+    restrictions:
+      - Malformed payloads must be rejected before downstream writes
+    n8n_node: n8n-nodes-base.webhook
+  - id: inventory.get_reservation
+    source: Demo Inventory service
+    version: "1.0"
+    trigger_or_operation: GET /reservations/{externalRef}
+    input_fields: [externalRef]
+    output_fields: [reservationId, warehouseId, lines, status]
+    auth: httpHeaderAuth
+    deployment_prerequisites:
+      - INVENTORY_BASE_URL
+      - 404 means no reservation
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: GET
+    path: /reservations/{externalRef}
+  - id: inventory.put_reservation
+    source: Demo Inventory service
+    version: "1.0"
+    trigger_or_operation: PUT /reservations/{externalRef}
+    input_fields: [externalRef, warehouseId, "lines[].sku", "lines[].quantity"]
+    output_fields: [reservationId, warehouseId, status]
+    auth: httpHeaderAuth
+    deployment_prerequisites:
+      - INVENTORY_BASE_URL
+      - PRIMARY_WAREHOUSE_ID
+      - BACKUP_WAREHOUSE_ID
+      - Atomic full-basket reserve or INSUFFICIENT_STOCK
+      - One active reservation per externalRef; identical replay returns existing
+    coverage: full
+    restrictions:
+      - Failed stock check creates no reservation
+      - Stock GET alone never confirms availability
+    n8n_node: n8n-nodes-base.httpRequest
+    method: PUT
+    path: /reservations/{externalRef}
+  - id: inventory.get_stock
+    source: Demo Inventory service
+    version: "1.0"
+    trigger_or_operation: GET /stock/{warehouseId}/{sku}
+    input_fields: [warehouseId, sku]
+    output_fields: [sku, warehouseId, available]
+    auth: httpHeaderAuth
+    deployment_prerequisites: [INVENTORY_BASE_URL, 404 means unknown sku at warehouse]
+    coverage: full
+    restrictions:
+      - Read-only; never confirms a reservation
+    n8n_node: n8n-nodes-base.httpRequest
+    method: GET
+    path: /stock/{warehouseId}/{sku}
+  - id: inventory.get_sku_mapping
+    source: Demo Inventory service
+    version: "1.0"
+    trigger_or_operation: GET /sku-mappings/{sku}
+    input_fields: [sku]
+    output_fields: [sku, warehouseSkus]
+    auth: httpHeaderAuth
+    deployment_prerequisites: [INVENTORY_BASE_URL, 404 means no mapping]
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: GET
+    path: /sku-mappings/{sku}
+  - id: core.schedule_daily
+    source: n8n Schedule Trigger
+    version: "1.2"
+    trigger_or_operation: Schedule trigger (daily)
+    input_fields: []
+    output_fields: [timestamp]
+    auth: none
+    deployment_prerequisites: [Set workflow timezone]
+    coverage: full
+    n8n_node: n8n-nodes-base.scheduleTrigger
+  - id: fulfillment.get_order
+    source: Demo Fulfillment service
+    version: "1.0"
+    trigger_or_operation: GET /orders/{externalRef}
+    input_fields: [externalRef]
+    output_fields: [fulfillmentOrderId, reservationId, lines, shippingAddress, currency]
+    auth: httpHeaderAuth
+    deployment_prerequisites:
+      - FULFILLMENT_BASE_URL
+      - 404 means none exists
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: GET
+    path: /orders/{externalRef}
+  - id: fulfillment.put_order
+    source: Demo Fulfillment service
+    version: "1.0"
+    trigger_or_operation: PUT /orders/{externalRef}
+    input_fields: [externalRef, reservationId, shippingAddress, currency, lineItems]
+    output_fields: [fulfillmentOrderId, status]
+    auth: httpHeaderAuth
+    deployment_prerequisites:
+      - FULFILLMENT_BASE_URL
+      - Creates once per externalRef; identical replay returns existing; conflict returns 409
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: PUT
+    path: /orders/{externalRef}
+  - id: ops.put_alert
+    source: Demo Operations service
+    version: "1.0"
+    trigger_or_operation: PUT /alerts/{alertRef}
+    input_fields: [alertRef, storefrontId, orderId, reason, affectedSkus]
+    output_fields: [alertRef, status]
+    auth: httpHeaderAuth
+    deployment_prerequisites:
+      - OPS_BASE_URL
+      - Stable alertRef from order + reason; no addresses/payment details in alerts
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: PUT
+    path: /alerts/{alertRef}

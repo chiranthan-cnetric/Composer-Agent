@@ -1,0 +1,73 @@
+id: fluent_commerce
+display_name: Fluent Commerce
+coverage: partial
+capabilities:
+  - id: fluent.order_by_ref
+    source: https://docs.fluentcommerce.com/essential-knowledge/understanding-ids-and-refs-in-graphql-entities
+    version: "GraphQL order(ref)"
+    trigger_or_operation: GraphQL query order(ref)
+    input_fields: [ref]
+    output_fields: [id, ref, status]
+    auth: Fluent GraphQL bearer / account credentials
+    deployment_prerequisites:
+      - FLUENT_GRAPHQL_URL
+      - Retailer scope where ref uniqueness is enforced/assumed
+    coverage: full
+    restrictions:
+      - Used as durable existence check before createOrder for webhook idempotency
+    n8n_node: n8n-nodes-base.httpRequest
+    method: POST
+    path: /graphql
+  - id: fluent.get_customer
+    source: https://docs.fluentcommerce.com/essential-knowledge/query-create-and-update-customer-via-graphql
+    version: "GraphQL customer(ref) + customers(ref) for multi-match detection"
+    trigger_or_operation: GraphQL query customer(ref) / customers(ref)
+    input_fields: [customerRef]
+    output_fields: [id, ref, username, primaryEmail, customers.edges]
+    auth: Fluent GraphQL bearer / account credentials
+    deployment_prerequisites:
+      - Deployment-specific customer ref/username matching rules
+      - Multiple matches must route to review with zero writes
+    coverage: full
+    restrictions:
+      - More than one match is ambiguous — never pick arbitrarily
+    n8n_node: n8n-nodes-base.httpRequest
+    method: POST
+    path: /graphql
+  - id: fluent.create_customer
+    source: https://docs.fluentcommerce.com/essential-knowledge/query-create-and-update-customer-via-graphql
+    version: "GraphQL createCustomer"
+    trigger_or_operation: GraphQL mutation createCustomer
+    input_fields: [username, primaryEmail, retailer.id, firstName, lastName]
+    output_fields: [id, ref, username]
+    auth: Fluent GraphQL bearer / account credentials
+    deployment_prerequisites:
+      - Customer must exist before createOrder
+      - Recommended username pattern retailerId_email (deployment configurable)
+    coverage: partial
+    restrictions:
+      - Exact matching rules may require a local contract for the target deployment
+    n8n_node: n8n-nodes-base.httpRequest
+    method: POST
+    path: /graphql
+  - id: fluent.create_order
+    source: https://docs.fluentcommerce.com/building-blocks/connector-contract-create-order
+    version: "CreateOrderInput"
+    trigger_or_operation: GraphQL mutation createOrder
+    input_fields: [ref, type, retailer, customer, items]
+    output_fields: [id, ref, status]
+    auth: Fluent GraphQL bearer / account credentials
+    deployment_prerequisites:
+      - Customer id resolved first
+      - Configure via n8n env: FLUENT_GRAPHQL_URL, FLUENT_RETAILER_ID, FLUENT_ORDER_TYPE
+      - Use scoped external ref shopify:{shopDomain}:{orderId} as createOrder.ref
+      - Concurrent at-most-one requires retailer-scoped unique constraint on ref or durable gate/outbox
+    coverage: partial
+    restrictions:
+      - createOrder is not verified as automatically idempotent
+      - lookup-then-create is not sufficient for concurrent duplicate webhooks
+      - GraphQL errors[] must be classified; never treat failed responses as empty misses
+      - item/product refs depend on catalog sync in the target account
+    n8n_node: n8n-nodes-base.httpRequest
+    method: POST
+    path: /graphql

@@ -1,0 +1,5 @@
+type: n8n-nodes-base.noOp
+type_version: 1
+ports:
+  main: {in: 1, out: 1}
+parameter_shape: {}

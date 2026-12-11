@@ -1,0 +1,21 @@
+id: ibm_sterling_oms
+display_name: IBM Sterling OMS
+coverage: partial
+capabilities:
+  - id: sterling.get_order_details
+    source: https://www.ibm.com/docs/en/order-management?topic=services-calling-detail-apis
+    version: "REST Detail APIs / getOrderDetails"
+    trigger_or_operation: GET /restapi/order/{OrderHeaderKey} or /restapi/order/detail
+    input_fields: [OrderHeaderKey, EnterpriseKey, OrderNo, DocumentType]
+    output_fields: [OrderNo, Status, OverallStatus, order lines]
+    auth: Sterling deployment credentials (HTTP basic / SSO / API as configured)
+    deployment_prerequisites:
+      - PLACEHOLDER_STERLING_BASE_URL and context root are deployment-specific
+      - Output templates may be customized per enterprise
+      - Accept a local contract file when the exact service contract differs
+    coverage: partial
+    restrictions:
+      - Exact host path and template XML/JSON vary by deployment
+    n8n_node: n8n-nodes-base.httpRequest
+    method: GET
+    path: /restapi/order/detail

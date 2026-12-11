@@ -1,0 +1,77 @@
+id: custom_rest
+display_name: Custom REST API
+coverage: full
+aliases: [custom rest, custom rest api, custom api, custom rest api contract]
+categories: [commerce_platform]
+traits: {free_tier: false, self_hosted: true, hosted: false, setup: easy}
+notes: >
+  Vendor-neutral product publish-request API. Readiness evaluation never publishes;
+  it only updates the publish-request record for human review.
+capabilities:
+  - id: custom_rest.publish_request_webhook
+    source: Agent Composer custom REST event contract
+    version: "1.0"
+    trigger_or_operation: Authenticated webhook publish.request
+    input_fields: [requestId, productId]
+    output_fields: [requestId, productId]
+    auth: httpHeaderAuth on n8n Webhook
+    deployment_prerequisites:
+      - Configure webhook header auth after import
+      - Caller waits for the response node (responseMode=responseNode)
+    coverage: full
+    n8n_node: n8n-nodes-base.webhook
+    events: [publish request, product readiness, readiness check]
+    event: publish.request
+    availability: available
+  - id: custom_rest.get_product
+    source: Custom REST API
+    version: "1.0"
+    trigger_or_operation: GET /products/{productId}
+    input_fields: [productId]
+    output_fields: [id, title, description, status, images, variants]
+    auth: httpHeaderAuth
+    deployment_prerequisites:
+      - CUSTOM_REST_BASE_URL
+      - 404 means product not found (lookup failure → zero writes)
+    coverage: full
+    restrictions:
+      - Read-only; never publishes a product
+    n8n_node: n8n-nodes-base.httpRequest
+    method: GET
+    path: /products/{productId}
+    resource: product
+    operation: get
+    availability: available
+    intents: [read product, get product, fetch product, load product, look up product]
+    credential: {type: httpHeaderAuth, name: PLACEHOLDER_CUSTOM_REST_HEADER_AUTH}
+    output_shape: "{ statusCode, body: { id, title, description, status, images } }"
+    success_check: "$json.statusCode >= 200 && $json.statusCode < 300 && !!($json.body && ($json.body.id || $json.body.productId))"
+  - id: custom_rest.put_publish_request
+    source: Custom REST API
+    version: "1.0"
+    trigger_or_operation: PUT /publish-requests/{requestId}
+    input_fields: [requestId, productId, status, issues, ready, checkedAt]
+    output_fields: [requestId, status]
+    auth: httpHeaderAuth
+    deployment_prerequisites:
+      - CUSTOM_REST_BASE_URL
+      - Saves readiness for human review; does not publish the product
+    coverage: full
+    restrictions:
+      - Never auto-publish
+      - Already-live and lookup-failure paths must not call this write
+    n8n_node: n8n-nodes-base.httpRequest
+    method: PUT
+    path: /publish-requests/{requestId}
+    resource: publish_request
+    operation: update
+    availability: available
+    intents:
+      - update publish request
+      - save publish request
+      - save readiness result
+      - record publish request
+      - write publish request
+    credential: {type: httpHeaderAuth, name: PLACEHOLDER_CUSTOM_REST_HEADER_AUTH}
+    replay_safe: true
+    success_check: "$json.statusCode >= 200 && $json.statusCode < 300"

@@ -1,0 +1,12 @@
+type: n8n-nodes-base.slack
+type_version: 2.3
+credential_types: [slackApi, slackOAuth2Api]
+ports:
+  main: {in: 1, out: 1}
+parameter_shape:
+  resource: message
+  operation: post
+  select: channel|user
+  channelId: resourceLocator
+  text: string
+notes: Built-in Slack node; Message → Send uses chat.postMessage.

@@ -1,0 +1,37 @@
+id: vendura
+display_name: Vendura.js
+coverage: partial
+distinct_from: vendure
+notes: Vendura.js (VenduraJS) is not Vendure. Keep registry entries separate.
+capabilities:
+  - id: vendura.checkout_route
+    source: https://github.com/VenduraJS/Vendura.js
+    version: "v0 experimental example app"
+    trigger_or_operation: POST /api/checkout (example route)
+    input_fields: [cart/checkout payload as deployed]
+    output_fields: [order/checkout response as deployed]
+    auth: deployment-specific
+    deployment_prerequisites:
+      - Supply local contract for the target project's deployed routes and event configuration
+    coverage: partial
+    restrictions:
+      - Public repo is experimental; do not invent webhook events from OpenAPI alone
+    n8n_node: n8n-nodes-base.httpRequest
+    method: POST
+    path: /api/checkout
+  - id: vendura.razorpay_webhook
+    source: https://github.com/VenduraJS/Vendura.js (examples/next-app/app/api/webhooks/razorpay)
+    version: "example webhook route"
+    trigger_or_operation: Razorpay webhook handler route (inbound to Vendura, not n8n)
+    input_fields: [Razorpay event payload]
+    output_fields: []
+    auth: Razorpay signature validation (Vendura webhooks package)
+    deployment_prerequisites:
+      - Event forwarding from Vendura to n8n must be configured in the deployment
+    coverage: partial
+    restrictions:
+      - Not a native n8n trigger
+    n8n_node: n8n-nodes-base.webhook
+    availability: deployment_specific
+    events: [razorpay webhook, payment captured]
+    event: razorpay.webhook

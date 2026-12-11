@@ -1,0 +1,32 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+*.json.tmp
+*.log
+.env
+.env.*
+!.env.example
+smoke-out/
+docs/
+# Local generated n8n exports / scratch
+*-order.json
+*-example.json
+shopify-fluent-order.json
+order-sync.json
+private-order.json
+algolia.json
+ctp-order.json
+composer-ui.log
+
+# Personal notes / local demos (not for remote)
+docs-private/
+scripts/_build_design_pdf.py
+scripts/_run_*.py
+scripts/_hard_ops_router_test.py
+composer-ui.log
+smoke-out/
+

@@ -1,0 +1,170 @@
+id: shopify_plus
+display_name: Shopify Plus
+coverage: partial
+notes: Built-in n8n Shopify Trigger distinguishes orders/paid from orders/create.
+aliases: [shopify, shopify plus, shopify admin, shopify admin api, shopify admin graphql, shopify store]
+categories: [commerce_platform]
+traits: {free_tier: false, self_hosted: false, hosted: true, setup: easy}
+capabilities:
+  - id: shopify.orders_paid
+    source: https://shopify.dev/docs/api/admin-graphql/latest/enums/WebhookSubscriptionTopic#value-orders-paid
+    version: "Admin API webhook topic orders/paid"
+    trigger_or_operation: orders/paid
+    input_fields: [id, email, line_items, financial_status, customer, total_price]
+    output_fields: [order payload]
+    auth: shopifyAccessTokenApi
+    deployment_prerequisites:
+      - Shopify store with Admin API access
+      - n8n Shopify Trigger registers webhook when workflow is activated
+    coverage: full
+    restrictions:
+      - Distinct from orders/create — unpaid/created-only orders must not use this capability
+    n8n_node: n8n-nodes-base.shopifyTrigger
+    events: [order paid, orders/paid, payment captured]
+    event: orders/paid
+    resource: order
+    availability: available
+    n8n_parameters: {authentication: accessToken, topic: orders/paid}
+  - id: shopify.orders_create
+    source: https://shopify.dev/docs/api/admin-graphql/latest/enums/WebhookSubscriptionTopic
+    version: "Admin API webhook topic orders/create"
+    trigger_or_operation: orders/create
+    input_fields: [id, email, line_items, financial_status]
+    output_fields: [order payload]
+    auth: shopifyAccessTokenApi
+    deployment_prerequisites:
+      - Fires when an order is created, including possibly unpaid orders
+    coverage: full
+    restrictions:
+      - Must not be substituted for paid-order OMS handoff workflows
+    n8n_node: n8n-nodes-base.shopifyTrigger
+    events: [order created, orders/create, new order]
+    event: orders/create
+    resource: order
+    availability: available
+    n8n_parameters: {authentication: accessToken, topic: orders/create}
+  - id: shopify.products_update
+    source: https://shopify.dev/docs/api/admin-graphql/latest/enums/WebhookSubscriptionTopic#value-productsupdate ; https://docs.n8n.io/integrations/builtin/trigger-nodes/n8n-nodes-base.shopifytrigger/
+    version: "Admin API webhook topic products/update via n8n Shopify Trigger"
+    trigger_or_operation: products/update
+    input_fields: [id, admin_graphql_api_id, title, body_html, variants, images]
+    output_fields: [id, admin_graphql_api_id, title, handle, body_html, variants, images]
+    auth: shopifyAccessTokenApi (read_products scope)
+    deployment_prerequisites:
+      - n8n Shopify Trigger registers the products/update webhook when the workflow is activated
+    coverage: full
+    restrictions:
+      - Fires on every product save, including saves made by this workflow's own metafield write
+    n8n_node: n8n-nodes-base.shopifyTrigger
+    events: [product updated, product changed, product change, product changes, product edited, products/update]
+    event: products/update
+    resource: product
+    n8n_parameters: {authentication: accessToken, topic: products/update}
+  - id: shopify.admin_product_get
+    source: https://shopify.dev/docs/api/admin-graphql/latest/queries/product
+    version: "Admin GraphQL 2026-10 query product(id: ID!)"
+    trigger_or_operation: "query product(id: ID!)"
+    input_fields: [id (gid://shopify/Product/...)]
+    output_fields: [id, title, descriptionHtml, status, mediaCount, variants.sku, variants.price]
+    auth: "Admin API access token in X-Shopify-Access-Token (read_products)"
+    deployment_prerequisites:
+      - "SHOPIFY_SHOP_DOMAIN (e.g. your-store.myshopify.com) and SHOPIFY_API_VERSION (default 2026-10)"
+      - "httpHeaderAuth credential with header X-Shopify-Access-Token"
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: POST
+    path: /admin/api/{apiVersion}/graphql.json
+    resource: product
+    operation: query
+    availability: available
+    intents: [read product, get product, fetch product, load product, check product, look up product]
+    keywords: [product query, "product(id", admin graphql product, graphql product]
+    output_shape: "{ body: { data: { product: { id, title, descriptionHtml, status, mediaCount, variants } } } }"
+    url: "={{ 'https://' + ($env.SHOPIFY_SHOP_DOMAIN || 'PLACEHOLDER_SHOP.myshopify.com') + '/admin/api/' + ($env.SHOPIFY_API_VERSION || '2026-10') + '/graphql.json' }}"
+    credential: {type: httpHeaderAuth, name: PLACEHOLDER_SHOPIFY_ADMIN_TOKEN_HEADER}
+    graphql:
+      query: "query ProductReadiness($id: ID!) { product(id: $id) { id title descriptionHtml status mediaCount { count } variants(first: 50) { nodes { id sku price } } } }"
+      variables: "{ id: $json.admin_graphql_api_id || ('gid://shopify/Product/' + $json.id) }"
+    success_check: "!!($json.body && $json.body.data && $json.body.data.product)"
+  - id: shopify.metafields_set
+    source: https://shopify.dev/docs/api/admin-graphql/latest/mutations/metafieldsSet
+    version: "Admin GraphQL 2026-10 mutation metafieldsSet(metafields: [MetafieldsSetInput!]!)"
+    trigger_or_operation: "mutation metafieldsSet"
+    input_fields: [ownerId, namespace, key, type, value]
+    output_fields: [metafields, userErrors]
+    auth: "Admin API access token in X-Shopify-Access-Token (same scope as mutating the owner: write_products)"
+    deployment_prerequisites:
+      - "Max 25 metafields per call; returns HTTP 200 with userErrors on validation failure"
+    coverage: full
+    restrictions:
+      - "Idempotent per ownerId+namespace+key (set overwrites the value)"
+    n8n_node: n8n-nodes-base.httpRequest
+    method: POST
+    path: /admin/api/{apiVersion}/graphql.json
+    resource: product
+    operation: update
+    availability: available
+    intents: [update product, save product, set product field, write product, store on product, save result on product, set metafield]
+    keywords: [metafieldsset, metafield, metafields]
+    url: "={{ 'https://' + ($env.SHOPIFY_SHOP_DOMAIN || 'PLACEHOLDER_SHOP.myshopify.com') + '/admin/api/' + ($env.SHOPIFY_API_VERSION || '2026-10') + '/graphql.json' }}"
+    credential: {type: httpHeaderAuth, name: PLACEHOLDER_SHOPIFY_ADMIN_TOKEN_HEADER}
+    replay_safe: true
+    graphql:
+      query: "mutation MetafieldsSet($metafields: [MetafieldsSetInput!]!) { metafieldsSet(metafields: $metafields) { metafields { key namespace value } userErrors { field message code } } }"
+      variables: "{ metafields: [{ ownerId: <<owner_id>>, namespace: $env.SHOPIFY_METAFIELD_NAMESPACE || 'agent_composer', key: <<key>>, type: 'json', value: JSON.stringify(<<value>>) }] }"
+    success_check: "!!($json.body && $json.body.data && $json.body.data.metafieldsSet && $json.body.data.metafieldsSet.userErrors.length === 0)"
+  - id: shopify.get_product
+    source: https://docs.n8n.io/integrations/builtin/app-nodes/n8n-nodes-base.shopify/
+    version: "n8n Shopify v1 Product → Get"
+    trigger_or_operation: Product Get
+    input_fields: [productId]
+    output_fields: [id, title, body_html, images, variants]
+    auth: shopifyAccessTokenApi (read_products)
+    deployment_prerequisites: ["Shopify Admin API access with read_products and access to the legacy REST product endpoint"]
+    coverage: full
+    n8n_node: n8n-nodes-base.shopify
+    resource: product
+    operation: get
+    availability: available
+    intents: [read product, get product, fetch product, built-in Shopify Product Get]
+    keywords: [built-in Shopify, Product → Get, shopify.get_product]
+    n8n_parameters: {authentication: accessToken, resource: product, operation: get, productId: "={{ $json.shopifyProductId || $json.productId }}"}
+    credential: {type: shopifyAccessTokenApi, name: PLACEHOLDER_SHOPIFY_ACCESS_TOKEN}
+    success_check: "!!$json.id && !$json.error"
+  - id: shopify.get_order
+    source: https://docs.n8n.io/integrations/builtin/app-nodes/n8n-nodes-base.shopify/
+    version: "n8n Shopify node"
+    trigger_or_operation: Order get
+    input_fields: [orderId]
+    output_fields: [order]
+    auth: shopifyAccessTokenApi
+    deployment_prerequisites: []
+    coverage: full
+    n8n_node: n8n-nodes-base.shopify
+    resource: order
+    operation: get
+    availability: available
+    intents: [read order, get order, fetch order]
+    n8n_parameters: {authentication: accessToken, resource: order, operation: get, orderId: "={{ $json.id }}"}
+    credential: {type: shopifyAccessTokenApi, name: PLACEHOLDER_SHOPIFY_ACCESS_TOKEN}
+  - id: shopify.list_orders
+    source: https://docs.n8n.io/integrations/builtin/app-nodes/n8n-nodes-base.shopify/
+    version: "n8n Shopify node Order → Get Many"
+    trigger_or_operation: Order getAll
+    input_fields: [createdAtMin, status]
+    output_fields: [orders (one item per order) incl. total_price, currency, created_at]
+    auth: shopifyAccessTokenApi
+    deployment_prerequisites: []
+    coverage: full
+    n8n_node: n8n-nodes-base.shopify
+    resource: order
+    operation: getAll
+    availability: available
+    intents: [read orders, list orders, fetch orders, get orders, load orders, report orders, summarize orders]
+    n8n_parameters:
+      authentication: accessToken
+      resource: order
+      operation: getAll
+      returnAll: true
+      options: {status: any, createdAtMin: "={{ $now.minus({ days: <<lookback_days>> }).toISO() }}"}
+    credential: {type: shopifyAccessTokenApi, name: PLACEHOLDER_SHOPIFY_ACCESS_TOKEN}

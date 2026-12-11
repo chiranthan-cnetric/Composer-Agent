@@ -1,0 +1,26 @@
+id: openoms
+display_name: OpenOMS
+coverage: partial
+aliases: [openoms, open oms]
+categories: [order_management]
+traits: {free_tier: true, self_hosted: true, hosted: false, setup: moderate}
+capabilities:
+  - id: openoms.create_order
+    source: https://github.com/openoms-org/openoms/blob/main/docs/system-documentation.md
+    version: "REST /v1/orders"
+    trigger_or_operation: POST /v1/orders
+    input_fields: [items, external_id, customer fields as deployed]
+    output_fields: [id, status]
+    auth: Bearer access token or owner API token with orders.create
+    deployment_prerequisites:
+      - PLACEHOLDER_OPENOMS_URL
+      - Exact create body fields may need local OpenAPI (/v1/openapi.yaml) for full mapping
+    coverage: partial
+    restrictions:
+      - Public docs confirm endpoint existence; request body schema is partially recorded
+    n8n_node: n8n-nodes-base.httpRequest
+    method: POST
+    path: /v1/orders
+    intents: [create order, place order, add order, send order]
+    url: "={{ ($env.OPENOMS_URL || 'https://PLACEHOLDER_OPENOMS_URL') + '/v1/orders' }}"
+    credential: {type: httpHeaderAuth, name: PLACEHOLDER_OPENOMS_BEARER}

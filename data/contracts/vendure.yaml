@@ -1,0 +1,24 @@
+id: vendure
+display_name: Vendure
+coverage: partial
+distinct_from: vendura
+notes: Vendure is separate from Vendura.js.
+capabilities:
+  - id: vendure.order_placed_event
+    source: https://docs.vendure.io/current/framework/developer-guide/events
+    version: "OrderPlacedEvent"
+    trigger_or_operation: OrderPlacedEvent via plugin EventBus subscriber forwarding
+    input_fields: [order, fromState, toState]
+    output_fields: [order id/code]
+    auth: Shared secret on forwarded webhook
+    deployment_prerequisites:
+      - No built-in n8n Vendure trigger assumed
+      - Plugin must forward events to n8n Webhook
+    coverage: partial
+    restrictions:
+      - EventBus is in-process; external automation requires custom forwarding
+    n8n_node: n8n-nodes-base.webhook
+    events: [order placed, OrderPlacedEvent]
+    event: OrderPlacedEvent
+    resource: order
+    availability: deployment_specific

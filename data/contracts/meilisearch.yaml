@@ -1,0 +1,35 @@
+id: meilisearch
+display_name: Meilisearch
+coverage: partial
+aliases: [meilisearch, meili]
+categories: [search_index]
+traits:
+  free_tier: true
+  free_tier_evidence: "Open-source (MIT) engine; self-hosting is free. Meilisearch Cloud is paid after trial."
+  self_hosted: true
+  hosted: true
+  hosted_free_tier: false
+  setup: moderate
+capabilities:
+  - id: meilisearch.upsert_documents
+    source: https://www.meilisearch.com/docs/reference/api/documents/add-or-update-documents
+    version: "PUT /indexes/{index_uid}/documents (add or update, partial top-level merge)"
+    trigger_or_operation: PUT /indexes/{index_uid}/documents
+    input_fields: [index_uid, "documents[] with primary key"]
+    output_fields: [taskUid, status]
+    auth: "Authorization: Bearer <API key>"
+    deployment_prerequisites:
+      - "MEILISEARCH_URL (self-hosted or Cloud) and MEILISEARCH_INDEX"
+      - "httpHeaderAuth credential with header Authorization: Bearer <key>"
+      - "Indexing is asynchronous: the response is an enqueued task, not a finished write"
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: PUT
+    path: /indexes/{index_uid}/documents
+    intents: [upsert product, index product, update search index, update index, upsert record, sync product to search, add to search index]
+    keywords: [meilisearch, documents]
+    replay_safe: true
+    url: "={{ ($env.MEILISEARCH_URL || 'https://PLACEHOLDER_MEILISEARCH_HOST') + '/indexes/' + encodeURIComponent($env.MEILISEARCH_INDEX || 'products') + '/documents' }}"
+    credential: {type: httpHeaderAuth, name: PLACEHOLDER_MEILISEARCH_BEARER}
+    body: "={{ [Object.assign({}, $json, { id: String($json.id ?? $json.objectID ?? $json.productId) })] }}"
+    success_check: "$json.statusCode === 202 || ($json.statusCode >= 200 && $json.statusCode < 300)"

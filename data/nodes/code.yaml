@@ -1,0 +1,8 @@
+type: n8n-nodes-base.code
+type_version: 2
+ports:
+  main: {in: 1, out: 1}
+parameter_shape:
+  mode: runOnceForAllItems|runOnceForEachItem
+  jsCode: string
+notes: Used to classify GraphQL success vs errors vs empty data.

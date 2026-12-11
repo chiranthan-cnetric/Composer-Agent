@@ -1,0 +1,7 @@
+type: n8n-nodes-base.set
+type_version: 3.4
+ports:
+  main: {in: 1, out: 1}
+parameter_shape:
+  assignments: object
+notes: Edit Fields / Set node for verified field mapping.

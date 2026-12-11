@@ -1,0 +1,38 @@
+id: algolia
+display_name: Algolia
+coverage: partial
+aliases: [algolia]
+categories: [search_index]
+traits:
+  free_tier: true
+  free_tier_evidence: "https://www.algolia.com/pricing — Free plan: 10K search requests/month, 50K records, no credit card"
+  self_hosted: false
+  hosted: true
+  setup: easy
+capabilities:
+  - id: algolia.upsert_object
+    source: https://www.algolia.com/doc/rest-api/search/add-or-update-object
+    version: "Search API addOrUpdateObject"
+    trigger_or_operation: PUT /1/indexes/{indexName}/{objectID}
+    input_fields: [indexName, objectID, record attributes]
+    output_fields: [objectID, taskID, updatedAt]
+    auth: X-Algolia-Application-Id + X-Algolia-API-Key (addObject ACL)
+    deployment_prerequisites:
+      - Configurable index name (PLACEHOLDER_ALGOLIA_INDEX / ALGOLIA_INDEX_NAME)
+      - Algolia application ID (ALGOLIA_APP_ID)
+      - Stable objectID from catalog primary key
+      - "httpCustomAuth credential with headers X-Algolia-Application-Id and X-Algolia-API-Key"
+      - The response acknowledges the indexing task. It does not confirm the record is searchable yet.
+    coverage: full
+    restrictions:
+      - Full replace of record attributes for that objectID
+    n8n_node: n8n-nodes-base.httpRequest
+    method: PUT
+    path: /1/indexes/{indexName}/{objectID}
+    intents: [upsert product, index product, update search index, update index, upsert record, sync product to search, add to search index, update product in search]
+    keywords: [algolia, addorupdateobject, objectid]
+    replay_safe: true
+    url: "={{ 'https://' + ($env.ALGOLIA_APP_ID || 'PLACEHOLDER_ALGOLIA_APP_ID') + '.algolia.net/1/indexes/' + encodeURIComponent($env.ALGOLIA_INDEX_NAME || 'PLACEHOLDER_ALGOLIA_INDEX') + '/' + encodeURIComponent(String($json.id ?? $json.objectID ?? $json.productId)) }}"
+    credential: {type: httpCustomAuth, name: PLACEHOLDER_ALGOLIA_HEADERS}
+    body: "={{ Object.assign({}, $json, { objectID: String($json.id ?? $json.objectID ?? $json.productId) }) }}"
+    success_check: "$json.statusCode >= 200 && $json.statusCode < 300"

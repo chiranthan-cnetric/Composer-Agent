@@ -1,0 +1,85 @@
+id: medusa
+display_name: Medusa
+coverage: partial
+aliases: [medusa, medusajs, medusa.js]
+categories: [commerce_platform]
+traits: {free_tier: true, self_hosted: true, hosted: true, setup: moderate}
+capabilities:
+  - id: medusa.order_placed_webhook
+    source: https://docs.medusajs.com/learn/fundamentals/events-and-subscribers
+    version: "Medusa v2 order.placed"
+    trigger_or_operation: order.placed forwarded to n8n Webhook
+    input_fields: [event, order_id / id]
+    output_fields: [order_id]
+    auth: Shared header auth on n8n webhook
+    deployment_prerequisites:
+      - Medusa has no native n8n trigger
+      - Deploy subscriber under src/subscribers that POSTs to n8n on order.placed
+      - Event data typically includes order id only
+    coverage: full
+    restrictions:
+      - Do not invent a native Medusa trigger node
+    n8n_node: n8n-nodes-base.webhook
+    events: [order placed, order.placed]
+    availability: available
+    resource: order
+    event: order.placed
+
+  - id: medusa.admin_get_product
+    source: https://docs.medusajs.com/api/admin/products/get-a-product
+    version: "@blackswampai/n8n-nodes-medusa Product → Get"
+    trigger_or_operation: Product → Get
+    input_fields: [productId]
+    output_fields: [id, title, description, status, images, variants]
+    auth: medusaApi (secret Admin API key)
+    deployment_prerequisites:
+      - Install community package @blackswampai/n8n-nodes-medusa on the target n8n instance
+      - Bind unbound medusaApi credential (Base URL without /admin + secret API key)
+    coverage: full
+    restrictions:
+      - Distinct from Order → Get; never use orderId for a product lookup
+      - Does not publish products
+    n8n_node: "@blackswampai/n8n-nodes-medusa.medusa"
+    node_version: 1
+    package: "@blackswampai/n8n-nodes-medusa"
+    availability: requires_package
+    resource: product
+    operation: get
+    intents: [read product, get product, fetch product, load product, look up product]
+    keywords: [product get, product by id, admin get product]
+    n8n_parameters:
+      resource: product
+      operation: get
+      productId: "={{ $json.productId }}"
+    credential: {type: medusaApi, name: PLACEHOLDER_MEDUSA_API}
+    output_shape: "{ id, title, description, status, images[], variants[] } (Medusa product; may be wrapped as { product })"
+    success_check: "!!($json.id || ($json.product && $json.product.id))"
+
+  - id: medusa.admin_get_order
+    source: https://docs.medusajs.com/api/admin
+    version: "@blackswampai/n8n-nodes-medusa Order → Get"
+    trigger_or_operation: Order → Get
+    input_fields: [orderId]
+    output_fields: [id, items, customer, email, total]
+    auth: medusaApi (secret Admin API key)
+    deployment_prerequisites:
+      - Install community package @blackswampai/n8n-nodes-medusa on the target n8n instance
+      - Bind unbound medusaApi credential
+    coverage: full
+    restrictions:
+      - Distinct from Product → Get; never use productId for an order lookup
+    n8n_node: "@blackswampai/n8n-nodes-medusa.medusa"
+    node_version: 1
+    package: "@blackswampai/n8n-nodes-medusa"
+    availability: requires_package
+    resource: order
+    operation: get
+    intents: [read order, get order, fetch order, load order, look up order]
+    keywords: [order get, order by id, admin get order]
+    n8n_parameters:
+      resource: order
+      operation: get
+      orderId: "={{ $json.orderId || $json.order_id || $json.id }}"
+    credential: {type: medusaApi, name: PLACEHOLDER_MEDUSA_API}
+    output_shape: "{ id, items, customer, email, total } (Medusa order; may be wrapped as { order })"
+    success_check: "!!($json.id || ($json.order && $json.order.id))"

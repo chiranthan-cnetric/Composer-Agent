@@ -1,0 +1,9 @@
+type: n8n-nodes-base.stickyNote
+type_version: 1
+ports:
+  main: {in: 0, out: 0}
+parameter_shape:
+  content: markdown
+  width: number
+  height: number
+  color: number

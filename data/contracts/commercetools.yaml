@@ -1,0 +1,31 @@
+id: commercetools
+display_name: commercetools
+coverage: partial
+aliases: [commercetools, commerce tools, ctp]
+categories: [commerce_platform]
+traits: {free_tier: false, self_hosted: false, hosted: true, setup: moderate}
+capabilities:
+  - id: commercetools.order_subscription_sqs
+    source: https://docs.commercetools.com/api/projects/subscriptions
+    version: "Subscriptions + SQSDestination"
+    trigger_or_operation: Order Message/Change via Amazon SQS
+    input_fields: [notificationType, projectKey, resource.id, sequenceNumber, resourceUserProvidedIdentifiers]
+    output_fields: [orderId, projectKey, sequenceNumber]
+    auth: AWS credentials for SQS consume; commercetools subscription uses IAM or access keys for publish
+    deployment_prerequisites:
+      - Create Subscription with destination.type=SQS and messages.resourceTypeId=order
+      - Standard SQS queue MaximumMessageSize 256 KB
+      - Grant commercetools subscriptions IAM user send permission when using IAM mode
+      - n8n AWS SQS Trigger bound to the queue after import
+    coverage: full
+    restrictions:
+      - At-least-once delivery — dedupe with resource.id + sequenceNumber
+      - No native built-in commercetools trigger assumed; use AWS SQS Trigger
+    n8n_node: n8n-nodes-base.awsSqsTrigger
+    events: [order subscription message, order message, order change, order event, sqs message]
+    n8n_parameters: {queue: "={{ $env.CTP_SQS_QUEUE_URL || 'PLACEHOLDER_SQS_QUEUE_URL' }}"}
+    credential: {type: aws, name: PLACEHOLDER_AWS_CREDENTIALS}
+    output_mapping:
+      orderId: "={{ $json.resource ? $json.resource.id : $json.orderId }}"
+      projectKey: "={{ $json.projectKey }}"
+      sequenceNumber: "={{ $json.sequenceNumber }}"

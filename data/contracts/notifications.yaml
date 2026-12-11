@@ -1,0 +1,30 @@
+id: email_smtp
+display_name: Email (SMTP)
+coverage: full
+aliases: [email, e-mail, smtp, mail, send an email, email them]
+categories: [notification]
+traits: {free_tier: true, self_hosted: true, hosted: true, setup: easy}
+capabilities:
+  - id: email.send
+    source: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.sendemail/
+    version: "n8n Send Email node 2.1 (SMTP)"
+    trigger_or_operation: Send Email
+    input_fields: [fromEmail, toEmail, subject, text]
+    output_fields: [messageId]
+    auth: smtp credential
+    deployment_prerequisites:
+      - "SMTP credential (host, port, user) bound after import"
+      - "NOTIFY_FROM_EMAIL env var for the sender address"
+    coverage: full
+    n8n_node: n8n-nodes-base.emailSend
+    intents: [notify, send notification, send email, email, alert, send report, email report, notify team]
+    keywords: [email, smtp, mail]
+    credential: {type: smtp, name: PLACEHOLDER_SMTP}
+    needs_destination: email address
+    n8n_parameters:
+      fromEmail: "={{ $env.NOTIFY_FROM_EMAIL || 'PLACEHOLDER_FROM@example.com' }}"
+      toEmail: "<<destination>>"
+      subject: "<<subject>>"
+      emailFormat: text
+      text: "<<message>>"
+      options: {}

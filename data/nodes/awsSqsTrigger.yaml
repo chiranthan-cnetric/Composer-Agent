@@ -1,0 +1,8 @@
+type: n8n-nodes-base.awsSqsTrigger
+type_version: 1
+credential_types: [aws]
+ports:
+  main: {in: 0, out: 1}
+parameter_shape:
+  queue: queue URL
+notes: Used for commercetools Subscription deliveries to Amazon SQS.

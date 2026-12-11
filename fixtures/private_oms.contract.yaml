@@ -1,0 +1,16 @@
+id: private_oms
+display_name: Private OMS
+coverage: partial
+capabilities:
+  - id: private_oms.create_order
+    source: fixtures/private_oms.contract.yaml
+    version: "1.0.0"
+    trigger_or_operation: POST /v1/orders
+    input_fields: [external_id, sku, qty]
+    output_fields: [id]
+    auth: bearerAuth
+    deployment_prerequisites: ["PLACEHOLDER_PRIVATE_OMS_URL"]
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: POST
+    path: /v1/orders

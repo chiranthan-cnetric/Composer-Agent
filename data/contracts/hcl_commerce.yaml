@@ -1,0 +1,19 @@
+id: hcl_commerce
+display_name: HCL Commerce
+coverage: partial
+capabilities:
+  - id: hcl.inventory_availability
+    source: https://help.hcl-software.com/commerce/9.1.0/restapi/refs/rwv_admin_inventory.html
+    version: "inventoryavailability REST"
+    trigger_or_operation: GET /wcs/resources/store/{storeId}/inventoryavailability/{productIds}
+    input_fields: [storeId, productIds, onlineStoreId, physicalStoreId]
+    output_fields: [availableQuantity, inventoryStatus, productId]
+    auth: HCL Commerce user session / service credentials as deployed
+    deployment_prerequisites:
+      - PLACEHOLDER_HCL_HOST
+      - storeId for the target store
+      - Admin inventory management APIs may differ — supply local contract when needed
+    coverage: partial
+    n8n_node: n8n-nodes-base.httpRequest
+    method: GET
+    path: /wcs/resources/store/{storeId}/inventoryavailability/{productIds}

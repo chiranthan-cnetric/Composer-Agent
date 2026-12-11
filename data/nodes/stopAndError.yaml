@@ -1,0 +1,7 @@
+type: n8n-nodes-base.stopAndError
+type_version: 1
+ports:
+  main: {in: 1, out: 0}
+parameter_shape:
+  errorMessage: string
+notes: Fails the execution with an explicit message; use before any write when a precondition lookup fails.

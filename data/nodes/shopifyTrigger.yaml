@@ -1,0 +1,9 @@
+type: n8n-nodes-base.shopifyTrigger
+type_version: 1
+credential_types: [shopifyAccessTokenApi, shopifyApi, shopifyOAuth2Api]
+ports:
+  main: {in: 0, out: 1}
+parameter_shape:
+  authentication: accessToken|apiKey|oAuth2
+  topic: orders/paid|orders/create|products/update|...
+notes: Built-in topics include orders/paid and orders/create as distinct values.

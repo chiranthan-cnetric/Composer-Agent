@@ -1,0 +1,35 @@
+id: slack
+display_name: Slack
+coverage: partial
+aliases: [slack, slack channel, slack message]
+categories: [notification]
+traits: {free_tier: true, self_hosted: false, hosted: true, setup: easy}
+capabilities:
+  - id: slack.post_message
+    source: https://docs.n8n.io/integrations/builtin/app-nodes/n8n-nodes-base.slack/
+    version: "n8n Slack node 2.3 Message → Send (chat.postMessage)"
+    trigger_or_operation: Message send
+    input_fields: [channel, text]
+    output_fields: [ts, channel]
+    auth: slackApi (bot token with chat:write)
+    deployment_prerequisites:
+      - "Slack app bot token with chat:write, invited to the target channel"
+    coverage: full
+    n8n_node: n8n-nodes-base.slack
+    # Business resource intentionally omitted — n8n_parameters.resource=message is the node selector.
+    operation: post
+    availability: available
+    intents: [notify, send notification, post message, alert, send report, notify team, post to channel, notify mismatch alert]
+    keywords: [slack, channel, chat.postMessage, post_message, slack.post_message]
+    api_method: POST
+    api_path: /api/chat.postMessage
+    credential: {type: slackApi, name: PLACEHOLDER_SLACK_BOT}
+    needs_destination: slack channel
+    n8n_parameters:
+      authentication: accessToken
+      resource: message
+      operation: post
+      select: channel
+      channelId: {__rl: true, mode: name, value: "<<destination>>"}
+      text: "<<message>>"
+      otherOptions: {}

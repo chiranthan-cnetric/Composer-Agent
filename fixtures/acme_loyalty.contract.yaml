@@ -1,0 +1,37 @@
+id: acme_loyalty
+display_name: Acme Loyalty
+coverage: partial
+aliases: [acme, acme loyalty, acme loyalty api]
+categories: [loyalty]
+traits: {free_tier: false, self_hosted: false, hosted: true, setup: easy}
+capabilities:
+  - id: acme.get_member
+    source: fixtures/acme_loyalty.contract.yaml (user-supplied)
+    version: "Acme Loyalty REST v2"
+    trigger_or_operation: GET /v2/members/{email}
+    input_fields: [email]
+    output_fields: [memberId, tier, points]
+    auth: "Bearer token (header Authorization)"
+    deployment_prerequisites: ["ACME_LOYALTY_BASE_URL"]
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: GET
+    path: /v2/members/{email}
+    intents: [read member, get member, look up member, find customer]
+  - id: acme.add_points
+    source: fixtures/acme_loyalty.contract.yaml (user-supplied)
+    version: "Acme Loyalty REST v2"
+    trigger_or_operation: POST /v2/members/{email}/points
+    input_fields: [email, points, reason, idempotencyKey]
+    output_fields: [balance]
+    auth: "Bearer token (header Authorization)"
+    deployment_prerequisites: ["ACME_LOYALTY_BASE_URL"]
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: POST
+    path: /v2/members/{email}/points
+    intents: [add points, award points, give points, credit points]
+    url: "={{ ($env.ACME_LOYALTY_BASE_URL || 'https://PLACEHOLDER_ACME_LOYALTY_BASE_URL') + '/v2/members/' + encodeURIComponent(String($json.email || ($json.customer && $json.customer.email) || '')) + '/points' }}"
+    body: "={{ ({ points: Math.floor(Number($json.total_price || 0)), reason: 'order ' + $json.id, idempotencyKey: 'order:' + $json.id }) }}"
+    credential: {type: httpHeaderAuth, name: PLACEHOLDER_ACME_LOYALTY_BEARER}
+    success_check: "$json.statusCode >= 200 && $json.statusCode < 300"

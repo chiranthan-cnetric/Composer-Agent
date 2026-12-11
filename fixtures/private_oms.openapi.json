@@ -1,0 +1,45 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "PrivateOMS",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/orders": {
+      "post": {
+        "operationId": "create_order",
+        "summary": "Create order",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "external_id": { "type": "string" },
+                  "sku": { "type": "string" },
+                  "qty": { "type": "integer" }
+                },
+                "required": ["external_id", "sku", "qty"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

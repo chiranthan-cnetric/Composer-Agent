@@ -1,0 +1,12 @@
+type: n8n-nodes-base.switch
+type_version: 3.2
+ports:
+  main:
+    in: 1
+    out: 4
+parameter_shape:
+  mode: rules
+  rules: object
+  options: object
+credential_types: []
+notes: Multi-output Switch for visible event-type and status forks.

@@ -1,0 +1,9 @@
+type: n8n-nodes-base.shopify
+type_version: 1
+credential_types: [shopifyAccessTokenApi, shopifyApi, shopifyOAuth2Api]
+ports:
+  main: {in: 1, out: 1}
+parameter_shape:
+  resource: order|product
+  operation: get|getAll|create|update|delete
+notes: Built-in Shopify order/product operations.

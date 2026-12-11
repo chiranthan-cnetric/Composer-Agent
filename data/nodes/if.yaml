@@ -1,0 +1,7 @@
+type: n8n-nodes-base.if
+type_version: 2.2
+ports:
+  main: {in: 1, out: 2}
+parameter_shape:
+  conditions: object
+notes: Two output ports for true/false branches.

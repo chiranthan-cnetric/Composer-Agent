@@ -1,0 +1,66 @@
+id: demo_oms
+display_name: Vendor-neutral order management system (demo)
+coverage: full
+notes: >
+  Synthetic OMS used when a request asks to look up an order, resolve a customer,
+  and create the order without naming a vendor.
+capabilities:
+  - id: oms.paid_order_webhook
+    source: Agent Composer demo event contract
+    version: "1.0"
+    trigger_or_operation: Authenticated webhook order.paid
+    input_fields: [eventId, storefrontId, orderId, paymentStatus, customer.email, lineItems]
+    output_fields: [validated event]
+    auth: httpHeaderAuth on n8n Webhook
+    deployment_prerequisites:
+      - Configure webhook header auth after import
+    coverage: full
+    n8n_node: n8n-nodes-base.webhook
+  - id: oms.get_order
+    source: Demo OMS
+    version: "1.0"
+    trigger_or_operation: GET /orders/{orderRef}
+    input_fields: [orderRef]
+    output_fields: [orderRef, customerId, lineItems]
+    auth: httpHeaderAuth
+    deployment_prerequisites: [OMS_BASE_URL, 404 means absent]
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: GET
+    path: /orders/{orderRef}
+  - id: oms.find_customer
+    source: Demo OMS
+    version: "1.0"
+    trigger_or_operation: GET /customers/{customerRef}
+    input_fields: [customerRef]
+    output_fields: [customerId, email]
+    auth: httpHeaderAuth
+    deployment_prerequisites: [OMS_BASE_URL, 404 means absent]
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: GET
+    path: /customers/{customerRef}
+  - id: oms.create_customer
+    source: Demo OMS
+    version: "1.0"
+    trigger_or_operation: PUT /customers/{customerRef}
+    input_fields: [customerRef, email]
+    output_fields: [customerId]
+    auth: httpHeaderAuth
+    deployment_prerequisites: [OMS_BASE_URL, Idempotent per customerRef]
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: PUT
+    path: /customers/{customerRef}
+  - id: oms.create_order
+    source: Demo OMS
+    version: "1.0"
+    trigger_or_operation: PUT /orders/{orderRef}
+    input_fields: [orderRef, customerId, lineItems]
+    output_fields: [orderRef, status]
+    auth: httpHeaderAuth
+    deployment_prerequisites: [OMS_BASE_URL, Creates once per orderRef; identical replay returns existing; conflict 409]
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: PUT
+    path: /orders/{orderRef}

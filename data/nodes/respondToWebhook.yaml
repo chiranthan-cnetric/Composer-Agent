@@ -1,0 +1,9 @@
+type: n8n-nodes-base.respondToWebhook
+type_version: 1.1
+credential_types: []
+ports:
+  main: {in: 1, out: 1}
+parameter_shape:
+  respondWith: json|text|firstIncomingItem
+  responseBody: string|expression
+notes: Returns a response to the caller when the Webhook trigger uses responseMode=responseNode.

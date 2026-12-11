@@ -1,0 +1,12 @@
+type: n8n-nodes-base.emailSend
+type_version: 2.1
+credential_types: [smtp]
+ports:
+  main: {in: 1, out: 1}
+parameter_shape:
+  fromEmail: string
+  toEmail: string
+  subject: string
+  emailFormat: text|html|both
+  text: string
+notes: Built-in Send Email (SMTP) node.

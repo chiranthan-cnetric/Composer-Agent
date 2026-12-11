@@ -1,0 +1,6 @@
+type: n8n-nodes-base.scheduleTrigger
+type_version: 1.2
+ports:
+  main: {in: 0, out: 1}
+parameter_shape:
+  rule: object

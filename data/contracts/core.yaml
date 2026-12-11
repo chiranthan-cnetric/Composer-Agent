@@ -1,0 +1,24 @@
+id: core
+display_name: Core n8n
+coverage: full
+capabilities:
+  - id: core.webhook
+    source: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/
+    version: "2.1"
+    trigger_or_operation: Webhook Trigger
+    input_fields: [httpMethod, path, headers, body]
+    output_fields: [body, headers, query]
+    auth: headerAuth|basicAuth|jwtAuth|none
+    deployment_prerequisites: ["Public webhook URL after activation"]
+    coverage: full
+    n8n_node: n8n-nodes-base.webhook
+  - id: core.schedule
+    source: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.scheduletrigger/
+    version: "1.2"
+    trigger_or_operation: Schedule Trigger
+    input_fields: [rule]
+    output_fields: [timestamp]
+    auth: none
+    deployment_prerequisites: []
+    coverage: full
+    n8n_node: n8n-nodes-base.scheduleTrigger

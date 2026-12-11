@@ -1,0 +1,91 @@
+id: demo_order_service
+display_name: Vendor-neutral order lifecycle service
+coverage: full
+notes: >
+  Demo contracts for one webhook handling ORDER_PAID, ORDER_CANCELLED,
+  SHIPMENT_UPDATED, and RETURN_REQUESTED via atomic event decisions.
+capabilities:
+  - id: order_service.lifecycle_webhook
+    source: Agent Composer demo event contract
+    version: "1.0"
+    trigger_or_operation: Authenticated webhook order lifecycle events
+    input_fields:
+      - eventId
+      - storefrontId
+      - orderId
+      - eventType
+      - paymentStatus
+      - riskResult
+      - currency
+      - orderTotal
+      - allowSplit
+      - lineItems
+      - shipment
+      - returnItems
+    output_fields: [validated event]
+    auth: httpHeaderAuth on n8n Webhook
+    deployment_prerequisites:
+      - Configure webhook header auth after import
+      - Event types: ORDER_PAID, ORDER_CANCELLED, SHIPMENT_UPDATED, RETURN_REQUESTED
+    coverage: full
+    restrictions:
+      - Reject malformed or unauthenticated payloads before writes
+    n8n_node: n8n-nodes-base.webhook
+  - id: order_service.get_order
+    source: Demo Order service
+    version: "1.0"
+    trigger_or_operation: GET /orders/{orderRef}
+    input_fields: [orderRef]
+    output_fields:
+      - order
+      - payment
+      - shipment
+      - returns
+      - version
+    auth: httpHeaderAuth
+    deployment_prerequisites:
+      - ORDER_SERVICE_BASE_URL
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: GET
+    path: /orders/{orderRef}
+  - id: order_service.get_event
+    source: Demo Order service
+    version: "1.0"
+    trigger_or_operation: GET /events/{eventId}
+    input_fields: [eventId]
+    output_fields: [eventId, status, decision, processedAt]
+    auth: httpHeaderAuth
+    deployment_prerequisites:
+      - ORDER_SERVICE_BASE_URL
+      - 404 means unseen event
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: GET
+    path: /events/{eventId}
+  - id: order_service.put_decision
+    source: Demo Order service
+    version: "1.0"
+    trigger_or_operation: PUT /events/{eventId}/decision
+    input_fields:
+      - eventId
+      - orderRef
+      - expectedOrderVersion
+      - actions
+      - reason
+    output_fields: [eventId, status, result, orderVersion]
+    auth: httpHeaderAuth
+    deployment_prerequisites:
+      - ORDER_SERVICE_BASE_URL
+      - PRIMARY_WAREHOUSE_ID
+      - BACKUP_WAREHOUSE_ID
+      - Identical eventId+decision replay returns existing result
+      - Order version mismatch returns 409 without applying changes
+      - Stock conflict returns INSUFFICIENT_STOCK without fulfillment creates
+    coverage: full
+    restrictions:
+      - Supported actions - hold, record_payment_failure, reserve_and_fulfill, backorder, cancel_quantities, release_reservation, record_shipment, close_order, authorize_return, ops_alert
+      - No refunds in this workflow
+    n8n_node: n8n-nodes-base.httpRequest
+    method: PUT
+    path: /events/{eventId}/decision

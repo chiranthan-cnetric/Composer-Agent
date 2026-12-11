@@ -1,0 +1,11 @@
+type: n8n-nodes-base.webhook
+type_version: 2.1
+credential_types: [httpHeaderAuth, httpBasicAuth, jwtAuth]
+ports:
+  main: {in: 0, out: 1}
+parameter_shape:
+  httpMethod: POST
+  path: string
+  authentication: headerAuth|basicAuth|jwtAuth|none
+  responseMode: onReceived|responseNode
+notes: Authenticate inbound events before external writes.

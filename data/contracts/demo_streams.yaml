@@ -1,0 +1,38 @@
+id: demo_streams
+display_name: Vendor-neutral multi-stream event router (demo)
+coverage: full
+notes: >
+  Synthetic envelope contract: every event carries eventId, stream, eventType and an
+  optional outcome (success | exception). orderId is optional (Inventory events have none).
+  Event types per stream are defined here so the router never invents them.
+streams:
+  Orders: [ORDER_CREATED, ORDER_UPDATED]
+  Payments: [PAYMENT_CAPTURED, PAYMENT_FAILED]
+  Inventory: [STOCK_ADJUSTED, STOCK_RESERVED]
+  Delivery: [SHIPMENT_DISPATCHED, SHIPMENT_DELIVERED]
+  Returns: [RETURN_REQUESTED, RETURN_RECEIVED]
+capabilities:
+  - id: streams.envelope_webhook
+    source: Agent Composer demo event contract
+    version: "1.0"
+    trigger_or_operation: Authenticated webhook multi-stream envelope
+    input_fields: [eventId, stream, eventType, outcome, orderId, sku, payload]
+    output_fields: [validated envelope]
+    auth: httpHeaderAuth on n8n Webhook
+    deployment_prerequisites:
+      - Configure webhook header auth after import
+      - Streams Orders, Payments, Inventory, Delivery, Returns
+    coverage: full
+    n8n_node: n8n-nodes-base.webhook
+  - id: streams.record_event
+    source: Demo Stream ledger
+    version: "1.0"
+    trigger_or_operation: PUT /streams/{stream}/events/{eventId}
+    input_fields: [stream, eventId, eventType, payload]
+    output_fields: [eventId, status]
+    auth: httpHeaderAuth
+    deployment_prerequisites: [STREAMS_BASE_URL, Idempotent per eventId]
+    coverage: full
+    n8n_node: n8n-nodes-base.httpRequest
+    method: PUT
+    path: /streams/{stream}/events/{eventId}

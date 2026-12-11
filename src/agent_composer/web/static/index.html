@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agent Composer</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --line: #d6d3d1;
+      --card: #fffcf7;
+      --accent: #0f766e;
+      --accent-ink: #ecfdf5;
+      --danger: #9f1239;
+      --warn: #92400e;
+      --ok: #166534;
+      --shadow: 0 10px 30px rgba(28, 25, 23, 0.08);
+      --radius: 14px;
+      --mono: "Cascadia Code", "Segoe UI Mono", Consolas, monospace;
+      --sans: "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--ink);
+      background:
+        radial-gradient(1000px 500px at 10% -10%, #ddeae7 0%, transparent 55%),
+        radial-gradient(800px 400px at 100% 0%, #f3e7d7 0%, transparent 50%),
+        var(--bg);
+      min-height: 100vh;
+    }
+    main {
+      width: min(920px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 2rem 0 3rem;
+    }
+    header h1 {
+      margin: 0 0 0.25rem;
+      font-size: clamp(1.6rem, 3vw, 2.1rem);
+      letter-spacing: -0.03em;
+    }
+    header p {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+      max-width: 42rem;
+      line-height: 1.45;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.1rem 1.2rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.45rem;
+    }
+    textarea, input[type="text"], select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.85rem 0.9rem;
+      font: inherit;
+      color: inherit;
+      background: #fff;
+      resize: vertical;
+    }
+    select {
+      width: auto;
+      min-width: 16rem;
+      resize: none;
+      cursor: pointer;
+    }
+    textarea:focus, input[type="text"]:focus, select:focus {
+      outline: 2px solid color-mix(in srgb, var(--accent) 35%, white);
+      border-color: var(--accent);
+    }
+    #request {
+      min-height: 140px;
+      line-height: 1.4;
+    }
+    #contract {
+      min-height: 160px;
+      margin-top: 0.5rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+    }
+    details { margin-top: 0.6rem; }
+    #traceView { white-space: pre-wrap; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      margin-top: 0.85rem;
+    }
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 0.7rem 1.15rem;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    .secondary {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .example {
+      background: transparent;
+      color: var(--accent);
+      border: 1px dashed color-mix(in srgb, var(--accent) 45%, white);
+      border-radius: 10px;
+      padding: 0.65rem 0.8rem;
+      text-align: left;
+      max-width: 100%;
+      line-height: 1.35;
+    }
+    .meta {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .status {
+      display: none;
+      margin-top: 0.85rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: 10px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .status.show { display: block; }
+    .status.error { background: #fff1f2; color: var(--danger); border: 1px solid #fecdd3; }
+    .status.warn { background: #fffbeb; color: var(--warn); border: 1px solid #fde68a; }
+    .status.ok { background: #f0fdf4; color: var(--ok); border: 1px solid #bbf7d0; }
+    .status.info { background: #f8fafc; color: var(--muted); border: 1px solid var(--line); }
+    #clarifyPanel { display: none; border-color: #f59e0b; }
+    #clarifyPanel.show { display: block; }
+    #resultPanel { display: none; }
+    #resultPanel.show { display: block; }
+    .thread {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin: 0.75rem 0 1rem;
+    }
+    .bubble {
+      border-radius: 12px;
+      padding: 0.7rem 0.85rem;
+      line-height: 1.4;
+      max-width: 100%;
+    }
+    .bubble.composer {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      color: var(--warn);
+    }
+    .bubble.you {
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      color: #115e59;
+    }
+    .bubble .who {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 0.25rem;
+      opacity: 0.8;
+    }
+    .contract-chip {
+      display: inline-block;
+      margin-top: 0.45rem;
+      font-size: 0.8rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #fde68a;
+      color: var(--muted);
+    }
+    pre {
+      margin: 0.75rem 0 0;
+      max-height: min(50vh, 480px);
+      overflow: auto;
+      background: #1c1917;
+      color: #f5f5f4;
+      border-radius: 10px;
+      padding: 1rem;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    .spinner {
+      display: inline-block;
+      width: 0.9rem;
+      height: 0.9rem;
+      border: 2px solid color-mix(in srgb, var(--accent-ink) 35%, transparent);
+      border-top-color: var(--accent-ink);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: -0.15rem;
+      margin-right: 0.4rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Agent Composer</h1>
+      <p>
+        Describe a commerce automation in plain English.
+        <b>Let AI decide</b> assumes and returns a final workflow (no follow-up questions).
+        <b>Detailed</b> may ask one focused question when commerce choices matter.
+        Output is inactive n8n JSON with unbound credentials.
+      </p>
+      <p class="meta" id="healthMeta">Checking model configuration…</p>
+      <div class="row" style="margin-top:0.75rem;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+        <label for="modelSelect" class="meta" style="margin:0;">Model</label>
+        <select id="modelSelect" aria-label="Planner model">
+          <option value="qwen2.5:7b">qwen2.5:7b — solid JSON</option>
+          <option value="qwen3.5:9b">qwen3.5:9b — best free local</option>
+          <option value="qwen3.5:4b">qwen3.5:4b — faster</option>
+          <option value="openai/gpt-oss-120b:cerebras">gpt-oss-120b (Hugging Face API)</option>
+        </select>
+        <label for="modeSelect" class="meta" style="margin:0;">Mode</label>
+        <select id="modeSelect" aria-label="Generation mode">
+          <option value="ai_decide">Let AI decide (assume &amp; build)</option>
+          <option value="detailed">Detailed (ask when commerce is unclear)</option>
+        </select>
+        <label class="meta" style="margin:0;display:flex;align-items:center;gap:0.35rem;">
+          <input type="checkbox" id="aiReview" />
+          AI review pass
+        </label>
+      </div>
+    </header>
+
+    <section class="panel">
+      <label for="request">Workflow request</label>
+      <textarea id="request" placeholder="Describe what should happen, e.g. “Update a search index when a product changes. Choose a service with a free tier.”"></textarea>
+      <details id="contractBox">
+        <summary class="meta">Custom API contract (optional) — paste contract YAML/JSON or an OpenAPI JSON document</summary>
+        <textarea id="contract" spellcheck="false" placeholder="id: my_service&#10;display_name: My Service&#10;capabilities:&#10;  - id: my.create_thing&#10;    method: POST&#10;    path: /v1/things&#10;    ..."></textarea>
+      </details>
+      <div class="row">
+        <button type="button" class="example" id="exampleBtn" data-example="shopify">
+          Example: Shopify paid → Fluent (ready to generate)
+        </button>
+        <button type="button" class="example" id="clarifyExampleBtn" data-example="clarify">
+          Example: ambiguous request (composer will ask)
+        </button>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="generateBtn">Generate workflow</button>
+        <button type="button" class="secondary" id="resetBtn">Reset conversation</button>
+        <span class="meta" id="busyLabel" hidden><span class="spinner"></span>Working…</span>
+      </div>
+      <div id="status" class="status" role="status"></div>
+    </section>
+
+    <section class="panel" id="clarifyPanel" aria-live="polite">
+      <label>Composer needs your input</label>
+      <p class="meta">Answer below. Prior Q&amp;A stays attached to this request until you reset.</p>
+      <div class="thread" id="clarifyThread"></div>
+      <label for="clarifyAnswer">Your answer</label>
+      <input type="text" id="clarifyAnswer" placeholder="Type your answer and press Enter" autocomplete="off" />
+      <div class="row">
+        <button type="button" class="primary" id="clarifyBtn">Submit answer</button>
+        <button type="button" class="secondary" id="skipResetBtn">Start over</button>
+      </div>
+    </section>
+
+    <section class="panel" id="resultPanel">
+      <div class="row" style="justify-content: space-between;">
+        <strong id="resultTitle">Validated workflow JSON</strong>
+        <span class="meta" id="fileMeta"></span>
+      </div>
+      <div class="row">
+        <button type="button" class="secondary" id="copyBtn" disabled>Copy JSON</button>
+        <button type="button" class="primary" id="downloadBtn" disabled>Download .json</button>
+      </div>
+      <div class="meta" id="decisionsView"></div>
+      <pre id="jsonPreview"></pre>
+    </section>
+
+    <section class="panel">
+      <details id="traceBox">
+        <summary class="meta">Trace for the last request (model calls, decisions — no credentials)</summary>
+        <pre id="traceView"></pre>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    const EXAMPLES = {
+      shopify:
+        "When a Shopify order is paid, create the order in Fluent Commerce and handle duplicate deliveries.",
+      clarify:
+        "When a Shopify order is created, resolve the customer in Fluent Commerce and create the order",
+    };
+
+    const state = {
+      originalRequest: "",
+      answers: [],
+      pendingQuestion: "",
+      missingContract: "",
+      pendingTarget: {},
+      draft: null,
+      workflow: null,
+      filename: "workflow.json",
+      busy: false,
+      seq: 0,
+      trace: null,
+      decisions: {},
+    };
+
+    const els = {
+      request: document.getElementById("request"),
+      generateBtn: document.getElementById("generateBtn"),
+      exampleBtn: document.getElementById("exampleBtn"),
+      clarifyExampleBtn: document.getElementById("clarifyExampleBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      skipResetBtn: document.getElementById("skipResetBtn"),
+      status: document.getElementById("status"),
+      busyLabel: document.getElementById("busyLabel"),
+      clarifyPanel: document.getElementById("clarifyPanel"),
+      clarifyThread: document.getElementById("clarifyThread"),
+      clarifyAnswer: document.getElementById("clarifyAnswer"),
+      clarifyBtn: document.getElementById("clarifyBtn"),
+      resultPanel: document.getElementById("resultPanel"),
+      jsonPreview: document.getElementById("jsonPreview"),
+      copyBtn: document.getElementById("copyBtn"),
+      downloadBtn: document.getElementById("downloadBtn"),
+      fileMeta: document.getElementById("fileMeta"),
+      healthMeta: document.getElementById("healthMeta"),
+      modelSelect: document.getElementById("modelSelect"),
+      modeSelect: document.getElementById("modeSelect"),
+      aiReview: document.getElementById("aiReview"),
+      contract: document.getElementById("contract"),
+      decisionsView: document.getElementById("decisionsView"),
+      traceView: document.getElementById("traceView"),
+    };
+
+    function renderTrace(data) {
+      const t = data.trace || {};
+      const calls = (t.model_calls || []).map((c) =>
+        `${c.analyzer}${c.model ? " " + c.model : ""}: ${c.result_type || "?"}` +
+        (c.generated_tokens != null ? `, ${c.generated_tokens} generated / ${c.prompt_tokens} prompt tokens` : "") +
+        (c.duration_ms != null ? `, ${c.duration_ms} ms` : "") +
+        (c.response_sha ? `, response ${c.response_sha}` : ""));
+      const decisions = Object.values((data.state && data.state.decisions) || {}).map((d) =>
+        `${d.role}: ${d.integration}${d.capability ? " / " + d.capability : ""} (${d.source}) — ${d.reason}`);
+      els.traceView.textContent = [
+        `request ${t.request_id} · ${t.backend} · ${t.compiler_path} · graph ${t.graph_fp || "none"}`,
+        "model calls:", ...(calls.length ? calls : ["(none for this request)"]),
+        "decisions:", ...(decisions.length ? decisions : ["(none)"]),
+      ].join("\n");
+      els.decisionsView.textContent = decisions.length ? "Decisions: " + decisions.join(" | ") : "";
+    }
+
+    function setBusy(busy) {
+      state.busy = busy;
+      els.generateBtn.disabled = busy;
+      els.clarifyBtn.disabled = busy;
+      els.exampleBtn.disabled = busy;
+      els.clarifyExampleBtn.disabled = busy;
+      els.resetBtn.disabled = busy;
+      els.skipResetBtn.disabled = busy;
+      els.busyLabel.hidden = !busy;
+    }
+
+    function showStatus(kind, message) {
+      els.status.className = "status show " + kind;
+      els.status.textContent = message;
+    }
+
+    function clearResult() {
+      state.workflow = null;
+      els.resultPanel.classList.remove("show");
+      els.jsonPreview.textContent = "";
+      els.downloadBtn.disabled = true;
+      els.copyBtn.disabled = true;
+    }
+
+    function resetConversation() {
+      state.originalRequest = "";
+      state.answers = [];
+      state.decisions = {};
+      state.pendingQuestion = "";
+      state.missingContract = "";
+      state.pendingTarget = {};
+      state.draft = null;
+      els.clarifyPanel.classList.remove("show");
+      els.clarifyThread.innerHTML = "";
+      els.clarifyAnswer.value = "";
+      clearResult();
+    }
+
+    function renderThread(pendingQuestion, missingContract) {
+      const parts = [];
+      for (const turn of state.answers) {
+        if (turn.question) {
+          parts.push(
+            '<div class="bubble composer"><span class="who">Composer</span>' +
+              escapeHtml(turn.question) +
+              "</div>"
+          );
+        }
+        parts.push(
+          '<div class="bubble you"><span class="who">You</span>' +
+            escapeHtml(turn.answer) +
+            "</div>"
+        );
+      }
+      if (pendingQuestion) {
+        let chip = "";
+        if (missingContract) {
+          chip =
+            '<div class="contract-chip">Missing: ' +
+            escapeHtml(missingContract) +
+            "</div>";
+        }
+        parts.push(
+          '<div class="bubble composer"><span class="who">Composer asks</span>' +
+            escapeHtml(pendingQuestion) +
+            chip +
+            "</div>"
+        );
+      }
+      els.clarifyThread.innerHTML = parts.join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showWorkflow(workflow, filename) {
+      state.workflow = workflow;
+      state.filename = filename || "workflow.json";
+      const text = JSON.stringify(workflow, null, 2);
+      els.jsonPreview.textContent = text;
+      const t = state.trace;
+      els.fileMeta.textContent =
+        state.filename +
+        (workflow.active === false ? " · inactive" : "") +
+        (t ? " · " + t.request_id + " · " + t.compiler_path + " · graph " + t.graph_fp : "");
+      els.resultPanel.classList.add("show");
+      els.downloadBtn.disabled = false;
+      els.copyBtn.disabled = false;
+      els.clarifyPanel.classList.remove("show");
+    }
+
+    function showClarification(question, message, data) {
+      const q = (question && String(question).trim()) || "Could you add one more detail about this workflow?";
+      state.pendingQuestion = q;
+      state.missingContract = data.missing_contract || "";
+      state.pendingTarget = {
+        missing: state.missingContract,
+        target_role: data.target_role || "",
+        field: data.field || "",
+        revision: data.revision || 1,
+      };
+      renderThread(q, state.missingContract);
+      els.clarifyAnswer.value = "";
+      els.clarifyPanel.classList.add("show");
+      showStatus(
+        "warn",
+        message || "Composer needs one more detail before generating a workflow."
+      );
+      clearResult();
+      setTimeout(() => els.clarifyAnswer.focus(), 0);
+    }
+
+    async function generate(opts) {
+      const fromClarify = !!(opts && opts.fromClarify);
+      if (state.busy) return;
+      const request = els.request.value.trim();
+      if (!request) {
+        showStatus("error", "Enter a workflow request first.");
+        return;
+      }
+
+      if (!fromClarify) {
+        // Fresh generate: keep request text, drop prior Q&A and resolved decisions
+        state.originalRequest = request;
+        state.answers = [];
+        state.decisions = {};
+        state.pendingQuestion = "";
+        state.missingContract = "";
+        state.pendingTarget = {};
+        state.draft = null;
+      } else if (!state.originalRequest) {
+        state.originalRequest = request;
+      }
+
+      setBusy(true);
+      showStatus("info", fromClarify ? "Applying your answer…" : "Calling Agent Composer…");
+      // A previous workflow must never stay downloadable while a new request is in flight.
+      clearResult();
+      if (!fromClarify) {
+        els.clarifyPanel.classList.remove("show");
+      }
+
+      const seq = ++state.seq;
+      const requestId = "ui-" + seq + "-" + Math.random().toString(36).slice(2, 8);
+      try {
+        const payload = {
+          request: state.originalRequest || request,
+          answers: state.answers,
+          draft: fromClarify ? state.draft : null,
+          request_id: requestId,
+          decisions: state.decisions,
+          contract: els.contract.value.trim() || null,
+          model: els.modelSelect.value || null,
+          generation_mode: els.modeSelect ? els.modeSelect.value : "ai_decide",
+          ai_review: !!(els.aiReview && els.aiReview.checked),
+        };
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (seq !== state.seq || data.request_id !== requestId) {
+          return; // stale response for an older request
+        }
+        state.trace = data.trace || null;
+        state.decisions = (data.state && data.state.decisions) || state.decisions;
+        renderTrace(data);
+
+        if (data.status === "clarification") {
+          state.draft = data.intent || null;
+          let why = data.affects ? "Why I'm asking: " + data.affects : data.message || data.question;
+          if (data.answer_applied && data.answer_applied.length) {
+            why = "Applied: " + data.answer_applied.join("; ") + ". " + why;
+          }
+          if (data.field || data.target_role) {
+            why += " [" + [data.field, data.target_role, data.revision ? "rev " + data.revision : ""]
+              .filter(Boolean)
+              .join(" · ") + "]";
+          }
+          showClarification(data.question, why, data);
+          return;
+        }
+        if (data.status !== "ok" || !data.workflow) {
+          const errors = [...new Set(data.errors || [])].filter((error) => !(data.message || "").includes(error));
+          const detail = errors.length ? "\n" + errors.join("\n") : "";
+          showStatus("error", (data.message || "Generation failed.") + detail);
+          // Keep thread if we were mid-clarify so the user can retry an answer
+          if (state.answers.length || state.pendingQuestion) {
+            renderThread(state.pendingQuestion, state.missingContract);
+            els.clarifyPanel.classList.add("show");
+          }
+          return;
+        }
+
+        state.pendingQuestion = "";
+        state.missingContract = "";
+        showWorkflow(data.workflow, data.filename);
+        const turns =
+          state.answers.length > 0
+            ? " Used " + state.answers.length + " clarification answer(s)."
+            : "";
+        let review = "";
+        if (data.ai_review_applied) {
+          review = " AI review revised the export.";
+        } else if (els.aiReview && els.aiReview.checked) {
+          review = " AI review ran (kept first valid export).";
+        }
+        showStatus(
+          "ok",
+          "Validated workflow ready. Credentials remain unbound; workflow is inactive." +
+            turns +
+            review
+        );
+      } catch (err) {
+        showStatus(
+          "error",
+          "Request failed: " + (err && err.message ? err.message : err)
+        );
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function submitClarification() {
+      const answer = els.clarifyAnswer.value.trim();
+      if (!answer) {
+        showStatus("error", "Provide an answer to continue.");
+        els.clarifyAnswer.focus();
+        return;
+      }
+      state.answers.push({
+        question: state.pendingQuestion || "",
+        answer,
+        ...state.pendingTarget,
+      });
+      state.pendingQuestion = "";
+      renderThread("", "");
+      generate({ fromClarify: true });
+    }
+
+    function loadExample(key) {
+      const text = EXAMPLES[key] || EXAMPLES.shopify;
+      els.request.value = text;
+      resetConversation();
+      state.originalRequest = text;
+      els.request.focus();
+      showStatus(
+        "info",
+        key === "clarify"
+          ? "This example is intentionally ambiguous — Generate should ask a clarification question."
+          : "Example loaded. Click Generate workflow."
+      );
+    }
+
+    els.exampleBtn.addEventListener("click", () => loadExample("shopify"));
+    els.clarifyExampleBtn.addEventListener("click", () => loadExample("clarify"));
+    els.generateBtn.addEventListener("click", () => generate({ fromClarify: false }));
+    els.clarifyBtn.addEventListener("click", submitClarification);
+    els.resetBtn.addEventListener("click", () => {
+      resetConversation();
+      showStatus("info", "Conversation cleared. Edit the request and generate again.");
+    });
+    els.skipResetBtn.addEventListener("click", () => {
+      resetConversation();
+      showStatus("info", "Started over. Generate again when ready.");
+    });
+
+    els.clarifyAnswer.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        submitClarification();
+      }
+    });
+
+    els.copyBtn.addEventListener("click", async () => {
+      if (!state.workflow) return;
+      const text = JSON.stringify(state.workflow, null, 2);
+      await navigator.clipboard.writeText(text);
+      showStatus("ok", "JSON copied to clipboard.");
+    });
+
+    els.downloadBtn.addEventListener("click", () => {
+      if (!state.workflow) return;
+      const text = JSON.stringify(state.workflow, null, 2);
+      const blob = new Blob([text], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = state.filename || "workflow.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    fetch("/api/health")
+      .then((r) => r.json())
+      .then((h) => {
+        const choices = h.model_choices || [];
+        if (choices.length) {
+          els.modelSelect.innerHTML = "";
+          if (h.llm_backend === "stub") {
+            const offline = document.createElement("option");
+            offline.value = "";
+            offline.textContent = "Offline smoke test (stub)";
+            els.modelSelect.appendChild(offline);
+          }
+          for (const c of choices) {
+            const opt = document.createElement("option");
+            opt.value = c.id;
+            opt.textContent = c.label + (c.installed === false ? " (not installed)" : "");
+            opt.disabled = c.installed === false;
+            els.modelSelect.appendChild(opt);
+          }
+        }
+        const preferred = (choices.find((c) => c.installed) || {}).id || h.model;
+        if (preferred && [...els.modelSelect.options].some((o) => o.value === preferred)) {
+          els.modelSelect.value = preferred;
+        }
+        const showModelHealth = () => {
+          const selected = els.modelSelect.value;
+          const bits = [
+            "backend " + (selected ? "ollama" : h.llm_backend),
+            "active " + (selected || (h.llm_backend === "stub" ? "offline stub" : h.model)),
+            h.ollama_reachable ? "Ollama reachable" : "Ollama unreachable",
+          ];
+          if (!selected && h.llm_backend !== "stub" && !h.model_available) {
+            bits.push("configured model missing");
+          }
+          els.healthMeta.textContent = bits.join(" · ");
+        };
+        showModelHealth();
+        els.modelSelect.addEventListener("change", showModelHealth);
+      })
+      .catch(() => {
+        els.healthMeta.textContent = "Could not read backend health.";
+      });
+  </script>
+</body>
+</html>

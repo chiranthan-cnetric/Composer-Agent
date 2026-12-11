@@ -1,0 +1,24 @@
+n8n_version: "1.82+/2.x editor import format"
+workflow_settings:
+  executionOrder: v1
+node_versions:
+  n8n-nodes-base.webhook: 2.1
+  n8n-nodes-base.scheduleTrigger: 1.2
+  n8n-nodes-base.httpRequest: 4.2
+  n8n-nodes-base.if: 2.2
+  n8n-nodes-base.switch: 3.2
+  n8n-nodes-base.set: 3.4
+  n8n-nodes-base.stickyNote: 1
+  n8n-nodes-base.noOp: 1
+  n8n-nodes-base.stopAndError: 1
+  n8n-nodes-base.shopifyTrigger: 1
+  n8n-nodes-base.shopify: 1
+  n8n-nodes-base.awsSqsTrigger: 1
+  n8n-nodes-base.code: 2
+  n8n-nodes-base.emailSend: 2.1
+  n8n-nodes-base.slack: 2.3
+  n8n-nodes-base.respondToWebhook: 1.1
+  "@blackswampai/n8n-nodes-medusa.medusa": 1
+notes:
+  - Workflow JSON is the editor Import from File format.
+  - Credentials use id null so import keeps credential slots unbound.
